@@ -1,25 +1,52 @@
+
 import java.util.ArrayList;
 import java.util.List;
 
 public class ReservationService {
+
     private final Course course;
+    private final PriceService priceService;
+    private final NotificationService notificationService;
+
     public final List<Reservation> rows = new ArrayList<>();
     public final List<Integer> charges = new ArrayList<>();
-    public final List<String> messages = new ArrayList<>();
 
-    public ReservationService(Course course) {
+    public ReservationService(
+        Course course,
+        PriceService priceService,
+        NotificationService notificationService
+    ) {
         this.course = course;
+        this.priceService = priceService;
+        this.notificationService = notificationService;
     }
 
-    public String reserve(Student s) {
-        if (course.seats <= 0) return "FULL";
-        int fee = course.fee;
-        int total = "STUDENT".equals(s.plan) ? (int)(fee * 90L / 100) : fee;
-        charges.add(total);
+    public String reserve(Student student) {
+
+        if (course.seats <= 0) {
+            return "FULL";
+        }
+
+        int total = priceService.calculatePrice(course, student);
+
         course.seats--;
-        rows.add(new Reservation(s.name, course.title, total));
-        String price = String.format(java.util.Locale.ROOT, "%d,%02d €", total / 100, total % 100);
-        messages.add(s.name + ", " + course.title + " u konfirmua për " + price);
+
+        Reservation reservation = new Reservation(
+            student.name,
+            course.title,
+            total
+        );
+
+        rows.add(reservation);
+
+        charges.add(total);
+
+        notificationService.notifyReservation(
+            student,
+            course,
+            total
+        );
+
         return "CONFIRMED";
     }
 }
